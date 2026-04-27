@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — TruckApp</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    body { background: var(--light-bg); }
+    .auth-wrapper {
+      min-height: calc(100vh - 56px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+    .auth-card {
+      background: white;
+      border-radius: 16px;
+      padding: 40px 36px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+    }
+    .auth-header { text-align: center; margin-bottom: 28px; }
+    .auth-header .logo {
+      font-family: 'Baloo 2', cursive;
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--secondary);
+    }
+    .auth-header .logo span { color: var(--primary); }
+    .auth-header h2 { font-size: 1.3rem; color: var(--text-muted); font-weight: 600; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a class="navbar-brand" href="landing.html">🚛 Truck<span>App</span></a>
+    <div class="navbar-links">
+      <a href="register.html" class="btn-nav-cta">Sign Up</a>
+    </div>
+  </nav>
+
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="logo">🚛 Truck<span>App</span></div>
+        <h2>Welcome back!</h2>
+      </div>
+
+      <div id="login-alert"></div>
+
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" placeholder="you@example.com" />
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Enter your password" />
+      </div>
+
+      <button class="btn btn-primary btn-full btn-lg mt-2" id="login-btn" onclick="doLogin()">
+        Login
+      </button>
+
+      <div class="text-center mt-3 text-muted">
+        Don't have an account? <a href="register.html">Register here</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/app.js"></script>
+  <script>
+    if (Auth.isLoggedIn()) redirectToDashboard();
+
+    async function doLogin() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      if (!email || !password) {
+        showAlert('login-alert', 'Please fill in all fields.');
+        return;
+      }
+
+      setLoading('login-btn', true);
+      try {
+        const data = await apiRequest('POST', '/auth/login', { email, password });
+        Auth.setAuth(data.token, data.user);
+        showAlert('login-alert', 'Login successful! Redirecting...', 'success');
+        setTimeout(redirectToDashboard, 800);
+      } catch (err) {
+        showAlert('login-alert', err.message);
+      } finally {
+        setLoading('login-btn', false, 'Login');
+      }
+    }
+
+    // Enter key support
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') doLogin();
+    });
+  </script>
+</body>
+</html>

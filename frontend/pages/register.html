@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register — TruckApp</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    body { background: var(--light-bg); }
+    .reg-wrapper {
+      min-height: calc(100vh - 56px);
+      padding: 40px 20px;
+      display: flex;
+      justify-content: center;
+    }
+    .reg-card {
+      background: white;
+      border-radius: 16px;
+      padding: 36px;
+      width: 100%;
+      max-width: 560px;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+      height: fit-content;
+    }
+    .reg-header { text-align: center; margin-bottom: 24px; }
+    .reg-header h1 { font-size: 1.6rem; color: var(--secondary); }
+    .reg-header p { color: var(--text-muted); font-size: 0.9rem; margin-top: 4px; }
+    .step-panel { display: none; }
+    .step-panel.active { display: block; animation: fadeIn 0.3s ease; }
+    .role-select { display: flex; gap: 12px; margin-bottom: 20px; }
+    .role-btn {
+      flex: 1; padding: 16px; border: 2px solid var(--border);
+      border-radius: var(--radius); cursor: pointer;
+      background: white; text-align: center; transition: all 0.2s;
+      font-family: 'Nunito', sans-serif;
+    }
+    .role-btn:hover { border-color: var(--primary); }
+    .role-btn.selected { border-color: var(--primary); background: var(--primary-light); }
+    .role-btn .role-icon { font-size: 2rem; display: block; margin-bottom: 6px; }
+    .role-btn .role-name { font-weight: 700; font-size: 0.95rem; }
+    .role-btn .role-desc { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
+    .image-upload-area {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .image-upload-area:hover { border-color: var(--primary); }
+    .image-previews { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .preview-img {
+      position: relative;
+      width: 90px; height: 90px;
+    }
+    .preview-img img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border);
+    }
+    .preview-img.primary-selected img { border-color: var(--primary); }
+    .preview-img .set-primary-btn {
+      position: absolute; bottom: 3px; left: 3px; right: 3px;
+      background: rgba(0,0,0,0.7); color: white;
+      font-size: 0.7rem; font-weight: 700;
+      padding: 2px 4px; border-radius: 4px;
+      cursor: pointer; border: none; width: calc(100% - 6px);
+      font-family: 'Nunito', sans-serif;
+    }
+    .note-box {
+      background: var(--primary-light);
+      border-left: 4px solid var(--primary);
+      padding: 10px 14px;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      font-size: 0.85rem;
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a class="navbar-brand" href="landing.html">🚛 Truck<span>App</span></a>
+    <div class="navbar-links">
+      <a href="login.html">Login</a>
+    </div>
+  </nav>
+
+  <div class="reg-wrapper">
+    <div class="reg-card">
+      <div class="reg-header">
+        <h1>Create Account</h1>
+        <p>Join TruckApp today — it's free!</p>
+      </div>
+
+      <div id="steps-indicator-wrap"></div>
+      <div id="reg-alert"></div>
+
+      <!-- STEP 0: Choose Role -->
+      <div class="step-panel active" id="step-0">
+        <p style="font-weight:700; margin-bottom:12px;">Who are you registering as?</p>
+        <div class="role-select">
+          <button class="role-btn" id="role-customer" onclick="selectRole('customer')">
+            <span class="role-icon">📦</span>
+            <div class="role-name">Customer</div>
+            <div class="role-desc">Book trucks for your goods</div>
+          </button>
+          <button class="role-btn" id="role-driver" onclick="selectRole('driver')">
+            <span class="role-icon">🚚</span>
+            <div class="role-name">Driver</div>
+            <div class="role-desc">Register your truck & earn</div>
+          </button>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="goToStep(1)">Continue →</button>
+        <div class="text-center mt-2 text-muted">Already have an account? <a href="login.html">Login</a></div>
+      </div>
+
+      <!-- STEP 1: Personal Details -->
+      <div class="step-panel" id="step-1">
+        <h3 style="margin-bottom:18px; color:var(--secondary)">📋 Personal Details</h3>
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input type="text" id="reg-name" placeholder="Your full name" />
+        </div>
+        <div class="form-group">
+          <label>Phone Number *</label>
+          <input type="tel" id="reg-phone" placeholder="10-digit mobile number" maxlength="10" />
+        </div>
+        <div class="form-group">
+          <label>Email Address *</label>
+          <input type="email" id="reg-email" placeholder="your@email.com" />
+        </div>
+        <div class="form-group">
+          <label>Password *</label>
+          <input type="password" id="reg-password" placeholder="Minimum 6 characters" />
+        </div>
+        <div class="flex gap-1 mt-2">
+          <button class="btn btn-outline" onclick="goToStep(0)">← Back</button>
+          <button class="btn btn-primary" style="flex:1" id="step1-next" onclick="handleStep1()">Next →</button>
+        </div>
+      </div>
+
+      <!-- STEP 2: Truck Details (Driver Only) / Done (Customer) -->
+      <div class="step-panel" id="step-2">
+        <div id="step2-driver">
+          <h3 style="margin-bottom:4px; color:var(--secondary)">🚛 Truck Details</h3>
+          <div class="note-box">✏️ You can update these details later from your dashboard.</div>
+
+          <div class="form-group">
+            <label>Vehicle Type *</label>
+            <select id="vehicle-type">
+              <option value="">-- Select Vehicle Type --</option>
+              <option>Mini Truck</option>
+              <option>Pickup</option>
+              <option>Large Truck</option>
+              <option>Heavy Duty Truck</option>
+              <option>Container Truck</option>
+              <option value="Others">Others (specify below)</option>
+            </select>
+          </div>
+          <div class="form-group" id="custom-vehicle-wrap" style="display:none">
+            <label>Specify Vehicle Type</label>
+            <input type="text" id="vehicle-type-custom" placeholder="e.g. Refrigerated Truck" />
+          </div>
+          <div class="form-group">
+            <label>Truck Model</label>
+            <input type="text" id="truck-model" placeholder="e.g. Tata_Motors Model_407" />
+            <div class="hint">Format: CompanyName ModelName</div>
+          </div>
+
+          <p style="font-weight:700; margin-bottom:10px;">📐 Truck Dimensions</p>
+          <div class="form-row-3">
+            <div class="form-group">
+              <label>Height (ft)</label>
+              <input type="number" id="t-height" placeholder="e.g. 6" />
+            </div>
+            <div class="form-group">
+              <label>Width (ft)</label>
+              <input type="number" id="t-width" placeholder="e.g. 7" />
+            </div>
+            <div class="form-group">
+              <label>Length (ft)</label>
+              <input type="number" id="t-length" placeholder="e.g. 14" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Carrying Capacity (tonnes)</label>
+              <input type="number" id="t-capacity" placeholder="e.g. 2.5" step="0.1" />
+            </div>
+            <div class="form-group">
+              <label>Cost per KM (₹) *</label>
+              <input type="number" id="t-cost-km" placeholder="e.g. 25" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Number of Tyres</label>
+              <select id="t-tyres">
+                <option value="">Select</option>
+                <option>4</option><option>6</option><option>8</option><option>10</option><option>12</option><option>14</option><option>16</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>4x4 Availability</label>
+              <select id="t-4x4">
+                <option value="false">No</option>
+                <option value="true">Yes</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="step2-customer" style="display:none">
+          <div style="text-align:center; padding:20px 0;">
+            <div style="font-size:3rem; margin-bottom:12px;">✅</div>
+            <h3 style="color:var(--secondary)">Almost there!</h3>
+            <p class="text-muted mt-1">Click Register to create your account.</p>
+          </div>
+        </div>
+
+        <div class="flex gap-1 mt-2">
+          <button class="btn btn-outline" onclick="goToStep(1)">← Back</button>
+          <button class="btn btn-primary" style="flex:1" onclick="handleStep2()">Next →</button>
+        </div>
+      </div>
+
+      <!-- STEP 3: Truck Images (Driver Only) -->
+      <div class="step-panel" id="step-3">
+        <h3 style="margin-bottom:14px; color:var(--secondary)">📷 Truck Images</h3>
+        <p class="text-muted mb-2">Upload images of your truck. Click one to set it as primary (shown to customers).</p>
+
+        <div class="image-upload-area" onclick="document.getElementById('truck-images-input').click()">
+          <div style="font-size:2.5rem; margin-bottom:8px;">📸</div>
+          <p style="font-weight:700;">Click to upload images</p>
+          <p class="text-muted" style="font-size:0.82rem">JPG, PNG or WebP • Max 5MB each • Up to 6 images</p>
+          <input type="file" id="truck-images-input" multiple accept="image/*" style="display:none" onchange="previewImages(this)" />
+        </div>
+
+        <div class="image-previews" id="image-previews"></div>
+        <input type="hidden" id="primary-image-index" value="0" />
+
+        <div class="flex gap-1 mt-3">
+          <button class="btn btn-outline" onclick="goToStep(2)">← Back</button>
+          <button class="btn btn-primary" style="flex:1" id="register-btn" onclick="submitRegistration()">
+            🚀 Register Now
+          </button>
+        </div>
+        <p class="text-muted text-center mt-1" style="font-size:0.8rem">Images optional — you can add them later</p>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="../js/app.js"></script>
+  <script>
+    if (Auth.isLoggedIn()) redirectToDashboard();
+
+    let selectedRole = null;
+    let currentStep = 0;
+    let registeredUserId = null;
+    let registeredToken = null;
+
+    // Pre-select role from URL param
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlRole = urlParams.get('role');
+    if (urlRole === 'driver' || urlRole === 'customer') {
+      setTimeout(() => selectRole(urlRole), 100);
+    }
+
+    function selectRole(role) {
+      selectedRole = role;
+      document.getElementById('role-customer').classList.toggle('selected', role === 'customer');
+      document.getElementById('role-driver').classList.toggle('selected', role === 'driver');
+    }
+
+    function goToStep(step) {
+      document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(`step-${step}`).classList.add('active');
+      currentStep = step;
+      renderSteps();
+    }
+
+    function renderSteps() {
+      if (!selectedRole) { document.getElementById('steps-indicator-wrap').innerHTML = ''; return; }
+      const steps = selectedRole === 'driver'
+        ? ['Personal', 'Truck Details', 'Images']
+        : ['Personal', 'Confirm'];
+
+      let html = '<div class="steps-indicator" style="margin-bottom:20px">';
+      steps.forEach((label, i) => {
+        const stepNum = i + 1;
+        const actualStep = stepNum;
+        let numClass = '';
+        if (currentStep > actualStep) numClass = 'done';
+        else if (currentStep === actualStep) numClass = 'active';
+
+        if (i > 0) html += `<div class="step-line ${currentStep > actualStep ? 'done' : ''}"></div>`;
+        html += `<div class="step-item">
+          <div class="step-num ${numClass}">${currentStep > actualStep ? '✓' : stepNum}</div>
+          <div class="step-label ${currentStep === actualStep ? 'active' : ''}">${label}</div>
+        </div>`;
+      });
+      html += '</div>';
+      document.getElementById('steps-indicator-wrap').innerHTML = html;
+    }
+
+    function handleStep1() {
+      if (!selectedRole) { showAlert('reg-alert', 'Please go back and select a role.', 'warning'); return; }
+      const name = document.getElementById('reg-name').value.trim();
+      const phone = document.getElementById('reg-phone').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value;
+
+      if (!name || !phone || !email || !password) {
+        showAlert('reg-alert', 'Please fill all required fields.');
+        return;
+      }
+      if (phone.length !== 10 || !/^\d+$/.test(phone)) {
+        showAlert('reg-alert', 'Enter a valid 10-digit phone number.');
+        return;
+      }
+      if (password.length < 6) {
+        showAlert('reg-alert', 'Password must be at least 6 characters.');
+        return;
+      }
+
+      if (selectedRole === 'customer') {
+        document.getElementById('step2-driver').style.display = 'none';
+        document.getElementById('step2-customer').style.display = 'block';
+      }
+      goToStep(2);
+    }
+
+    document.getElementById('vehicle-type').addEventListener('change', function() {
+      document.getElementById('custom-vehicle-wrap').style.display =
+        this.value === 'Others' ? 'block' : 'none';
+    });
+
+    function previewImages(input) {
+      const previews = document.getElementById('image-previews');
+      previews.innerHTML = '';
+      Array.from(input.files).slice(0, 6).forEach((file, i) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const div = document.createElement('div');
+          div.className = 'preview-img' + (i === 0 ? ' primary-selected' : '');
+          div.innerHTML = `
+            <img src="${e.target.result}" alt="Truck ${i+1}" />
+            <button class="set-primary-btn" onclick="setPrimary(${i})">
+              ${i === 0 ? '⭐ Primary' : 'Set Primary'}
+            </button>`;
+          previews.appendChild(div);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function setPrimary(index) {
+      document.getElementById('primary-image-index').value = index;
+      document.querySelectorAll('.preview-img').forEach((el, i) => {
+        el.classList.toggle('primary-selected', i === index);
+        el.querySelector('.set-primary-btn').textContent = i === index ? '⭐ Primary' : 'Set Primary';
+      });
+    }
+
+    async function handleStep2() {
+      if (selectedRole === 'customer') {
+        await submitRegistration();
+      } else {
+        const vehicleType = document.getElementById('vehicle-type').value;
+        const costPerKm = document.getElementById('t-cost-km').value;
+        if (!vehicleType) { showAlert('reg-alert', 'Please select a vehicle type.'); return; }
+        if (!costPerKm) { showAlert('reg-alert', 'Please enter cost per km.'); return; }
+        goToStep(3);
+      }
+    }
+
+    async function submitRegistration() {
+      const name = document.getElementById('reg-name').value.trim();
+      const phone = document.getElementById('reg-phone').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value;
+
+      setLoading('register-btn', true);
+
+      try {
+        // Step 1: Register user
+        const authData = await apiRequest('POST', '/auth/register', {
+          name, phone, email, password, role: selectedRole
+        });
+        Auth.setAuth(authData.token, authData.user);
+
+        // Step 2: Save driver profile if driver
+        if (selectedRole === 'driver') {
+          const formData = new FormData();
+          formData.append('vehicle_type', document.getElementById('vehicle-type').value);
+          formData.append('vehicle_type_custom', document.getElementById('vehicle-type-custom').value);
+          formData.append('truck_model', document.getElementById('truck-model').value);
+          formData.append('height', document.getElementById('t-height').value);
+          formData.append('width', document.getElementById('t-width').value);
+          formData.append('length', document.getElementById('t-length').value);
+          formData.append('carrying_capacity', document.getElementById('t-capacity').value);
+          formData.append('cost_per_km', document.getElementById('t-cost-km').value);
+          formData.append('num_tyres', document.getElementById('t-tyres').value);
+          formData.append('four_by_four', document.getElementById('t-4x4').value);
+          formData.append('primary_image_index', document.getElementById('primary-image-index').value);
+
+          const imageFiles = document.getElementById('truck-images-input').files;
+          Array.from(imageFiles).forEach(file => formData.append('images', file));
+
+          await apiRequest('POST', '/driver/profile', formData, true);
+        }
+
+        showAlert('reg-alert', '🎉 Account created! Redirecting...', 'success');
+        setTimeout(redirectToDashboard, 1000);
+      } catch (err) {
+        showAlert('reg-alert', err.message);
+        setLoading('register-btn', false, '🚀 Register Now');
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Driver Dashboard — TruckApp</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px,1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: white; border-radius: var(--radius); padding: 20px; text-align: center; box-shadow: var(--shadow); border: 1px solid var(--border); }
+    .stat-card .stat-num { font-family: 'Baloo 2', cursive; font-size: 2rem; font-weight: 800; color: var(--primary); }
+    .stat-card .stat-label { font-size: 0.82rem; color: var(--text-muted); font-weight: 600; margin-top: 4px; }
+    .request-card {
+      background: white; border-radius: var(--radius);
+      border: 2px solid var(--border); padding: 18px;
+      margin-bottom: 14px; box-shadow: var(--shadow);
+    }
+    .request-card h4 { font-family: 'Baloo 2', cursive; font-size: 1rem; margin-bottom: 6px; }
+    .request-card .meta { font-size: 0.85rem; color: var(--text-muted); }
+    .ride-history-item {
+      background: white; border-radius: var(--radius-sm);
+      padding: 14px 18px; margin-bottom: 10px;
+      border: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: flex-start;
+    }
+    .profile-form .form-row { margin-bottom: 0; }
+    .no-data { text-align: center; color: var(--text-muted); padding: 40px; font-size: 1.1rem; }
+    .section-header { font-family: 'Baloo 2', cursive; font-size: 1.3rem; color: var(--secondary); margin-bottom: 16px; }
+    .fare-info { font-size: 0.82rem; color: var(--text-muted); margin-top: 6px; }
+    .fare-info span { font-weight: 700; color: var(--text); }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a class="navbar-brand" href="landing.html">🚛 Truck<span>App</span></a>
+    <div class="navbar-links">
+      <span id="nav-user" style="color:#ccc; font-weight:600; font-size:0.9rem"></span>
+      <button class="btn-nav-cta" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+
+  <div class="dashboard-layout">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-user">
+        <div class="user-name" id="sidebar-name">Driver</div>
+        <div class="user-role">🚛 Driver</div>
+        <div id="sidebar-rating" style="margin-top:6px; font-size:0.85rem; color:#9ea8b3;"></div>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="#" class="active" onclick="showSection('dashboard')" id="nav-dashboard">
+          <span class="icon">🏠</span> Dashboard
+        </a>
+        <a href="#" onclick="showSection('requests')" id="nav-requests">
+          <span class="icon">🔔</span> Ride Requests
+        </a>
+        <a href="#" onclick="showSection('history')" id="nav-history">
+          <span class="icon">📋</span> Ride History
+        </a>
+        <a href="#" onclick="showSection('profile')" id="nav-profile">
+          <span class="icon">👤</span> My Profile
+        </a>
+        <a href="#" onclick="showSection('ratings')" id="nav-ratings">
+          <span class="icon">⭐</span> Ratings
+        </a>
+      </nav>
+    </div>
+
+    <!-- Main Content -->
+    <div class="dashboard-content">
+      <div id="alert-main"></div>
+
+      <!-- ========= DASHBOARD HOME ========= -->
+      <section id="sec-dashboard" class="section-panel">
+        <h2 class="section-header">Dashboard Overview</h2>
+
+        <div class="stats-row" id="stats-row">
+          <div class="stat-card">
+            <div class="stat-num" id="stat-total">—</div>
+            <div class="stat-label">Total Rides</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="stat-completed">—</div>
+            <div class="stat-label">Completed</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="stat-rating">—</div>
+            <div class="stat-label">My Rating</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="stat-earnings">—</div>
+            <div class="stat-label">Est. Earnings</div>
+          </div>
+        </div>
+
+        <!-- Availability Toggle -->
+        <div class="card">
+          <div class="card-title">📡 Availability</div>
+          <div class="availability-section">
+            <div id="avail-status" class="mb-2">
+              <span class="status-pill status-offline">● Offline</span>
+            </div>
+            <div id="avail-location" class="text-muted mb-2" style="font-size:0.85rem"></div>
+            <button class="avail-btn go-available" id="avail-btn" onclick="toggleAvailability()">
+              Go<br>Online
+            </button>
+            <p class="text-muted mt-2" style="font-size:0.82rem">
+              Go online to start receiving ride requests from nearby customers.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========= RIDE REQUESTS ========= -->
+      <section id="sec-requests" class="section-panel" style="display:none">
+        <div class="flex-between mb-3">
+          <h2 class="section-header" style="margin-bottom:0">🔔 Ride Requests</h2>
+          <button class="btn btn-outline btn-sm" onclick="loadRequests()">↻ Refresh</button>
+        </div>
+        <div id="requests-list"><div class="spinner"></div></div>
+      </section>
+
+      <!-- ========= RIDE HISTORY ========= -->
+      <section id="sec-history" class="section-panel" style="display:none">
+        <h2 class="section-header">📋 Ride History</h2>
+        <div id="history-list"><div class="spinner"></div></div>
+      </section>
+
+      <!-- ========= PROFILE ========= -->
+      <section id="sec-profile" class="section-panel" style="display:none">
+        <h2 class="section-header">👤 My Profile</h2>
+        <div id="profile-content"><div class="spinner"></div></div>
+      </section>
+
+      <!-- ========= RATINGS ========= -->
+      <section id="sec-ratings" class="section-panel" style="display:none">
+        <h2 class="section-header">⭐ My Ratings</h2>
+        <div id="ratings-content"><div class="spinner"></div></div>
+      </section>
+    </div>
+  </div>
+
+  <script src="../js/app.js"></script>
+  <script>
+    if (!requireAuth('driver')) throw new Error('Not a driver');
+
+    const user = Auth.getUser();
+    document.getElementById('nav-user').textContent = user.name;
+    document.getElementById('sidebar-name').textContent = user.name;
+
+    let isAvailable = false;
+
+    function showSection(name) {
+      document.querySelectorAll('.section-panel').forEach(el => el.style.display = 'none');
+      document.querySelectorAll('.sidebar-nav a').forEach(el => el.classList.remove('active'));
+      document.getElementById(`sec-${name}`).style.display = 'block';
+      document.getElementById(`nav-${name}`).classList.add('active');
+
+      if (name === 'requests') loadRequests();
+      if (name === 'history') loadHistory();
+      if (name === 'profile') loadProfile();
+      if (name === 'ratings') loadRatings();
+    }
+
+    async function initDashboard() {
+      try {
+        // Load availability status
+        const avail = await apiRequest('GET', '/driver/availability/status');
+        updateAvailUI(avail.available, avail.data);
+
+        // Load stats
+        const rides = await apiRequest('GET', '/driver/rides');
+        const completed = rides.filter(r => r.status === 'completed');
+        const earnings = completed.reduce((sum, r) => sum + parseFloat(r.total_fare || 0), 0);
+        document.getElementById('stat-total').textContent = rides.length;
+        document.getElementById('stat-completed').textContent = completed.length;
+        document.getElementById('stat-earnings').textContent = '₹' + Math.round(earnings * 0.9);
+
+        // Load rating
+        const profile = await apiRequest('GET', '/driver/profile');
+        const rating = parseFloat(profile.rating || 10).toFixed(1);
+        document.getElementById('stat-rating').textContent = rating + '/10';
+        document.getElementById('sidebar-rating').textContent = '⭐ ' + rating + '/10';
+      } catch(err) {
+        console.error('Dashboard init error:', err);
+      }
+    }
+
+    function updateAvailUI(available, data) {
+      isAvailable = available;
+      const statusEl = document.getElementById('avail-status');
+      const btn = document.getElementById('avail-btn');
+      const locEl = document.getElementById('avail-location');
+
+      if (available) {
+        statusEl.innerHTML = '<span class="status-pill status-available">● Online — Accepting Rides</span>';
+        btn.className = 'avail-btn go-offline';
+        btn.innerHTML = 'Go<br>Offline';
+        if (data) locEl.textContent = `📍 ${parseFloat(data.latitude).toFixed(4)}, ${parseFloat(data.longitude).toFixed(4)}`;
+      } else {
+        statusEl.innerHTML = '<span class="status-pill status-offline">● Offline</span>';
+        btn.className = 'avail-btn go-available';
+        btn.innerHTML = 'Go<br>Online';
+        locEl.textContent = '';
+      }
+    }
+
+    async function toggleAvailability() {
+      const btn = document.getElementById('avail-btn');
+      btn.disabled = true;
+      try {
+        if (isAvailable) {
+          await apiRequest('DELETE', '/driver/availability');
+          updateAvailUI(false, null);
+          showAlert('alert-main', 'You are now offline.', 'info');
+        } else {
+          const loc = await getCurrentLocation();
+          await apiRequest('POST', '/driver/availability', { latitude: loc.lat, longitude: loc.lng });
+          updateAvailUI(true, { latitude: loc.lat, longitude: loc.lng });
+          showAlert('alert-main', '✅ You are now online and accepting rides!', 'success');
+        }
+      } catch(err) {
+        showAlert('alert-main', 'Could not update availability: ' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function loadRequests() {
+      const container = document.getElementById('requests-list');
+      container.innerHTML = '<div class="spinner"></div>';
+      try {
+        const requests = await apiRequest('GET', '/driver/pending-requests');
+        if (requests.length === 0) {
+          container.innerHTML = '<div class="no-data">🎉 No pending ride requests right now.<br><span style="font-size:0.85rem">Go online to start receiving requests.</span></div>';
+          return;
+        }
+        container.innerHTML = requests.map(req => `
+          <div class="request-card" id="req-${req.id}">
+            <div class="flex-between">
+              <h4>📦 ${req.goods_type || 'Goods'} — ${req.vehicle_type_requested}</h4>
+              <span style="font-size:0.82rem; color:var(--text-muted)">${formatDate(req.requested_at)}</span>
+            </div>
+            <div class="meta mt-1">
+              👤 <strong>${req.customer_name}</strong> &nbsp;|&nbsp;
+              ${getRatingStars(req.customer_rating)}
+            </div>
+            <div class="fare-info mt-1">
+              📍 From: <span>${req.pickup_address || 'Customer Location'}</span> →
+              <span>${req.dropoff_address || 'Destination'}</span>
+            </div>
+            <div class="fare-info">
+              📏 Distance: <span>${req.distance_km} km</span> &nbsp;|&nbsp;
+              💰 Total Fare: <span style="color:var(--success)">${formatCurrency(req.total_fare)}</span>
+              &nbsp;(Surge: <span>${req.surge_multiplier}x</span>)
+            </div>
+            <div class="flex gap-1 mt-2">
+              <button class="btn btn-success btn-sm" onclick="respondRequest(${req.id}, 'accept')">✅ Accept</button>
+              <button class="btn btn-danger btn-sm" onclick="respondRequest(${req.id}, 'cancel')">✗ Decline</button>
+            </div>
+          </div>
+        `).join('');
+      } catch(err) {
+        container.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      }
+    }
+
+    async function respondRequest(rideId, action) {
+      try {
+        if (action === 'accept') {
+          await apiRequest('PATCH', `/driver/rides/${rideId}/accept`);
+          showAlert('alert-main', '✅ Ride accepted! Contact the customer to confirm pickup.', 'success');
+        } else {
+          await apiRequest('PATCH', `/driver/rides/${rideId}/cancel`, { reason: 'Driver declined' });
+          showAlert('alert-main', 'Ride declined.', 'info');
+        }
+        document.getElementById(`req-${rideId}`)?.remove();
+      } catch(err) {
+        showAlert('alert-main', err.message);
+      }
+    }
+
+    async function loadHistory() {
+      const container = document.getElementById('history-list');
+      container.innerHTML = '<div class="spinner"></div>';
+      try {
+        const rides = await apiRequest('GET', '/driver/rides');
+        if (rides.length === 0) {
+          container.innerHTML = '<div class="no-data">No rides yet. Complete your first ride!</div>';
+          return;
+        }
+        container.innerHTML = rides.map(r => `
+          <div class="ride-history-item">
+            <div>
+              <div style="font-weight:700; font-family:'Baloo 2',cursive">${r.goods_type || 'Goods'} — ${r.vehicle_type_requested || r.vehicle_type}</div>
+              <div class="meta mt-1">👤 ${r.customer_name} &nbsp;|&nbsp; ${getRatingStars(r.customer_rating)}</div>
+              <div class="meta">📅 ${formatDate(r.requested_at)}</div>
+              ${r.status === 'accepted' ? `
+                <div class="flex gap-1 mt-2">
+                  <button class="btn btn-primary btn-sm" onclick="startRide(${r.id})">🚛 Start Ride</button>
+                </div>` : ''}
+              ${r.status === 'in_progress' ? `
+                <div class="flex gap-1 mt-2">
+                  <button class="btn btn-success btn-sm" onclick="completeRide(${r.id})">✅ Complete Ride</button>
+                </div>` : ''}
+            </div>
+            <div style="text-align:right">
+              ${getStatusBadge(r.status)}
+              <div style="font-family:'Baloo 2',cursive; font-size:1.1rem; font-weight:800; color:var(--success); margin-top:6px">
+                ${r.total_fare ? formatCurrency(r.total_fare) : '—'}
+              </div>
+              <div style="font-size:0.78rem; color:var(--text-muted)">${r.distance_km ? r.distance_km + ' km' : ''}</div>
+            </div>
+          </div>
+        `).join('');
+      } catch(err) {
+        container.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      }
+    }
+
+    async function startRide(id) {
+      try {
+        await apiRequest('PATCH', `/driver/rides/${id}/start`);
+        showAlert('alert-main', '🚛 Ride started!', 'success');
+        loadHistory();
+      } catch(err) { showAlert('alert-main', err.message); }
+    }
+
+    async function completeRide(id) {
+      try {
+        await apiRequest('PATCH', `/driver/rides/${id}/complete`);
+        showAlert('alert-main', '✅ Ride completed!', 'success');
+        loadHistory();
+        initDashboard();
+      } catch(err) { showAlert('alert-main', err.message); }
+    }
+
+    async function loadProfile() {
+      const container = document.getElementById('profile-content');
+      container.innerHTML = '<div class="spinner"></div>';
+      try {
+        const p = await apiRequest('GET', '/driver/profile');
+        container.innerHTML = `
+          <div class="card mb-3">
+            <div class="card-title">Personal Info</div>
+            <div class="form-row">
+              <div><strong>Name</strong><p>${p.name || '—'}</p></div>
+              <div><strong>Email</strong><p>${p.email || '—'}</p></div>
+            </div>
+            <div class="form-row mt-2">
+              <div><strong>Phone</strong><p>${p.phone || '—'}</p></div>
+              <div><strong>Rating</strong><p>${getRatingStars(p.rating)}</p></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">🚛 Truck Details <small style="font-size:0.75rem;font-weight:400;color:var(--text-muted)">(Edit via registration update)</small></div>
+            <div class="form-row">
+              <div><strong>Vehicle Type</strong><p>${p.vehicle_type || '—'} ${p.vehicle_type_custom ? `(${p.vehicle_type_custom})` : ''}</p></div>
+              <div><strong>Model</strong><p>${p.truck_model || '—'}</p></div>
+            </div>
+            <div class="form-row mt-2">
+              <div><strong>Dimensions (H×W×L)</strong><p>${p.truck_height || '?'} × ${p.truck_width || '?'} × ${p.length || '?'} ft</p></div>
+              <div><strong>Capacity</strong><p>${p.carrying_capacity || '—'} tonnes</p></div>
+            </div>
+            <div class="form-row mt-2">
+              <div><strong>Cost/KM</strong><p style="color:var(--primary);font-weight:700">₹${p.cost_per_km || '—'}</p></div>
+              <div><strong>Tyres / 4x4</strong><p>${p.num_tyres || '—'} tyres / 4x4: ${p.four_by_four ? 'Yes' : 'No'}</p></div>
+            </div>
+            ${p.primary_image ? `<div class="mt-2"><img src="${p.primary_image}" style="max-width:200px;border-radius:var(--radius-sm);border:2px solid var(--border)" /></div>` : ''}
+          </div>
+        `;
+      } catch(err) {
+        container.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      }
+    }
+
+    async function loadRatings() {
+      const container = document.getElementById('ratings-content');
+      try {
+        const profile = await apiRequest('GET', '/driver/profile');
+        const rating = parseFloat(profile.rating || 10);
+        const bars = Math.round((rating / 10) * 10);
+        container.innerHTML = `
+          <div class="card text-center">
+            <div style="font-size:4rem; font-family:'Baloo 2',cursive; font-weight:800; color:var(--primary)">${rating.toFixed(1)}</div>
+            <div style="font-size:1.1rem; color:var(--text-muted); margin-bottom:16px">out of 10</div>
+            <div style="display:flex; gap:4px; justify-content:center; margin-bottom:16px">
+              ${Array.from({length:10}, (_, i) => `
+                <div style="width:24px;height:8px;border-radius:4px;background:${i < bars ? 'var(--primary)' : 'var(--border)'}"></div>
+              `).join('')}
+            </div>
+            <div class="text-muted">Based on ${profile.total_ratings || 0} ratings</div>
+          </div>
+          <div class="card mt-3">
+            <div class="card-title">Rating Guidelines</div>
+            <div style="font-size:0.88rem; line-height:1.8; color:var(--text-muted)">
+              ⚠️ <strong style="color:var(--text)">Rating Penalty Rules:</strong><br>
+              • Responding late to requests → small rating decrease<br>
+              • Accepting then cancelling a ride → larger rating decrease<br>
+              • Completing rides on time → boosts your rating<br>
+              • Getting good reviews from customers → improves your rating
+            </div>
+          </div>
+        `;
+      } catch(err) {
+        container.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      }
+    }
+
+    function logout() {
+      Auth.clear();
+      window.location.href = 'landing.html';
+    }
+
+    // Init
+    initDashboard();
+  </script>
+</body>
+</html>

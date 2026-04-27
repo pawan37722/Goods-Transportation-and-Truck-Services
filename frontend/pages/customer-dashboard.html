@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Dashboard — TruckApp</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    .booking-card { background: white; border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+    .booking-step { display: none; }
+    .booking-step.active { display: block; animation: fadeIn 0.3s ease; }
+    .fare-breakdown { background: var(--primary-light); border-radius: var(--radius-sm); padding: 16px; margin: 16px 0; }
+    .fare-breakdown .fare-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 0.9rem; }
+    .fare-breakdown .fare-row.total { border-top: 2px solid var(--primary); padding-top: 10px; margin-top: 6px; font-weight: 800; font-size: 1rem; }
+    .driver-grid { display: flex; flex-direction: column; gap: 12px; max-height: 400px; overflow-y: auto; }
+    .ride-item { background: white; border-radius: var(--radius-sm); padding: 14px 18px; border: 1px solid var(--border); }
+    .section-header { font-family: 'Baloo 2', cursive; font-size: 1.3rem; color: var(--secondary); margin-bottom: 16px; }
+    .no-data { text-align: center; color: var(--text-muted); padding: 40px; }
+    .search-loading { text-align: center; padding: 32px; }
+    .payment-section { text-align: center; padding: 20px; }
+    .qr-code-box { width: 180px; height: 180px; margin: 0 auto 16px; border: 3px solid #333; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: white; }
+    .qr-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 3px; padding: 12px; }
+    .qr-cell { width: 14px; height: 14px; border-radius: 2px; }
+    .rating-input { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .rating-btn { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--border); background: white; cursor: pointer; font-weight: 700; font-size: 0.9rem; font-family: 'Nunito',sans-serif; transition: all 0.2s; }
+    .rating-btn:hover, .rating-btn.selected { background: var(--primary); color: white; border-color: var(--primary); }
+    .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: white; border-radius: var(--radius); padding: 20px; text-align: center; box-shadow: var(--shadow); border: 1px solid var(--border); }
+    .stat-card .stat-num { font-family: 'Baloo 2', cursive; font-size: 2rem; font-weight: 800; color: var(--primary); }
+    .stat-card .stat-label { font-size: 0.82rem; color: var(--text-muted); font-weight: 600; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a class="navbar-brand" href="landing.html">🚛 Truck<span>App</span></a>
+    <div class="navbar-links">
+      <span id="nav-user" style="color:#ccc; font-weight:600; font-size:0.9rem"></span>
+      <button class="btn-nav-cta" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+
+  <div class="dashboard-layout">
+    <div class="sidebar">
+      <div class="sidebar-user">
+        <div class="user-name" id="sidebar-name">Customer</div>
+        <div class="user-role">📦 Customer</div>
+        <div id="sidebar-rating" style="margin-top:6px; font-size:0.85rem; color:#9ea8b3;"></div>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="#" class="active" onclick="showSection('book')" id="nav-book"><span class="icon">🚛</span> Book a Truck</a>
+        <a href="#" onclick="showSection('history')" id="nav-history"><span class="icon">📋</span> My Rides</a>
+        <a href="#" onclick="showSection('profile')" id="nav-profile"><span class="icon">👤</span> My Profile</a>
+        <a href="#" onclick="showSection('ratings')" id="nav-ratings"><span class="icon">⭐</span> Ratings</a>
+      </nav>
+    </div>
+
+    <div class="dashboard-content">
+      <div id="alert-main"></div>
+
+      <!-- ========= BOOK A TRUCK ========= -->
+      <section id="sec-book" class="section-panel">
+        <h2 class="section-header">🚛 Book a Truck</h2>
+
+        <div class="steps-indicator mb-3" id="booking-steps">
+          <div class="step-item">
+            <div class="step-num active" id="bstep1-num">1</div>
+            <div class="step-label active">Goods Info</div>
+          </div>
+          <div class="step-line" id="bline1"></div>
+          <div class="step-item">
+            <div class="step-num" id="bstep2-num">2</div>
+            <div class="step-label">Vehicle & Location</div>
+          </div>
+          <div class="step-line" id="bline2"></div>
+          <div class="step-item">
+            <div class="step-num" id="bstep3-num">3</div>
+            <div class="step-label">Choose Driver</div>
+          </div>
+          <div class="step-line" id="bline3"></div>
+          <div class="step-item">
+            <div class="step-num" id="bstep4-num">4</div>
+            <div class="step-label">Payment</div>
+          </div>
+        </div>
+
+        <!-- Step 1: Goods Details -->
+        <div class="booking-card booking-step active" id="bstep-1">
+          <h3 style="margin-bottom:18px; color:var(--secondary)">📦 Enter Goods Details</h3>
+          <div class="form-row-3">
+            <div class="form-group">
+              <label>Height (ft)</label>
+              <input type="number" id="g-height" placeholder="e.g. 4" />
+            </div>
+            <div class="form-group">
+              <label>Width (ft)</label>
+              <input type="number" id="g-width" placeholder="e.g. 3" />
+            </div>
+            <div class="form-group">
+              <label>Length (ft)</label>
+              <input type="number" id="g-length" placeholder="e.g. 6" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Goods Type *</label>
+            <select id="g-type">
+              <option value="">-- Select Goods Type --</option>
+              <option>Home Items</option>
+              <option>Small Container</option>
+              <option>Industrial Goods</option>
+              <option>Electronics</option>
+              <option>Furniture</option>
+              <option>Construction Materials</option>
+              <option value="Others">Others (specify)</option>
+            </select>
+          </div>
+          <div class="form-group" id="g-type-custom-wrap" style="display:none">
+            <label>Specify Goods Type</label>
+            <input type="text" id="g-type-custom" placeholder="Describe your goods" />
+          </div>
+          <button class="btn btn-primary btn-full" onclick="goBookingStep(2)">Next: Choose Vehicle →</button>
+        </div>
+
+        <!-- Step 2: Vehicle & Location -->
+        <div class="booking-card booking-step" id="bstep-2">
+          <h3 style="margin-bottom:18px; color:var(--secondary)">🚛 Vehicle & Location</h3>
+          <div class="form-group">
+            <label>Vehicle Type *</label>
+            <select id="v-type">
+              <option value="">-- Select Vehicle Type --</option>
+              <option>Mini Truck</option>
+              <option>Pickup</option>
+              <option>Large Truck</option>
+              <option>Heavy Duty Truck</option>
+              <option>Container Truck</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Pickup Address</label>
+            <input type="text" id="pickup-addr" placeholder="e.g. Shop 12, Main Bazaar, Ludhiana" />
+          </div>
+          <div class="form-group">
+            <label>Dropoff Address *</label>
+            <input type="text" id="dropoff-addr" placeholder="e.g. Sector 22, Chandigarh" />
+          </div>
+          <div class="form-group">
+            <label>Estimated Distance (KM) *</label>
+            <input type="number" id="distance-km" placeholder="Approximate distance in km" />
+            <div class="hint">💡 Check Google Maps for distance, or we estimate based on your location</div>
+          </div>
+          <div id="location-status" class="text-muted mb-2" style="font-size:0.85rem"></div>
+          <div class="flex gap-1">
+            <button class="btn btn-outline" onclick="goBookingStep(1)">← Back</button>
+            <button class="btn btn-outline btn-sm" onclick="fetchMyLocation()">📍 Use My Location</button>
+            <button class="btn btn-primary" style="flex:1" onclick="searchDrivers()">Search Drivers →</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Choose Driver -->
+        <div class="booking-card booking-step" id="bstep-3">
+          <div class="flex-between mb-3">
+            <h3 style="color:var(--secondary)">🔍 Available Drivers</h3>
+            <button class="btn btn-outline btn-sm" onclick="goBookingStep(2)">← Change</button>
+          </div>
+          <div id="drivers-list"></div>
+          <div id="selected-driver-info"></div>
+          <button class="btn btn-primary btn-full mt-2 hidden" id="confirm-book-btn" onclick="goBookingStep(4)">
+            Confirm Booking →
+          </button>
+        </div>
+
+        <!-- Step 4: Payment -->
+        <div class="booking-card booking-step" id="bstep-4">
+          <h3 style="margin-bottom:16px; color:var(--secondary)">💳 Payment & Confirmation</h3>
+          <div id="fare-summary"></div>
+          <div class="payment-section">
+            <p style="font-weight:700; margin-bottom:16px">Scan QR to pay ₹100 (Booking Fee)</p>
+            <div style="width:180px; height:180px; margin:0 auto 16px; border:3px solid #333; border-radius:8px; background:white; padding:12px; box-sizing:border-box">
+              <svg width="100%" height="100%" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <rect x="5" y="5" width="30" height="30" fill="none" stroke="#333" stroke-width="4"/>
+                <rect x="12" y="12" width="16" height="16" fill="#333"/>
+                <rect x="65" y="5" width="30" height="30" fill="none" stroke="#333" stroke-width="4"/>
+                <rect x="72" y="12" width="16" height="16" fill="#333"/>
+                <rect x="5" y="65" width="30" height="30" fill="none" stroke="#333" stroke-width="4"/>
+                <rect x="12" y="72" width="16" height="16" fill="#333"/>
+                <rect x="45" y="5" width="6" height="6" fill="#333"/>
+                <rect x="55" y="5" width="6" height="6" fill="#333"/>
+                <rect x="45" y="15" width="6" height="6" fill="#333"/>
+                <rect x="55" y="25" width="6" height="6" fill="#333"/>
+                <rect x="45" y="45" width="6" height="6" fill="#333"/>
+                <rect x="55" y="45" width="6" height="6" fill="#333"/>
+                <rect x="65" y="45" width="6" height="6" fill="#333"/>
+                <rect x="75" y="55" width="6" height="6" fill="#333"/>
+                <rect x="85" y="45" width="6" height="6" fill="#333"/>
+                <rect x="45" y="55" width="6" height="6" fill="#333"/>
+                <rect x="45" y="65" width="6" height="6" fill="#333"/>
+                <rect x="55" y="75" width="6" height="6" fill="#333"/>
+                <rect x="65" y="65" width="6" height="6" fill="#333"/>
+                <rect x="75" y="85" width="6" height="6" fill="#333"/>
+                <rect x="85" y="75" width="6" height="6" fill="#333"/>
+              </svg>
+            </div>
+            <div style="background:#f0f0f0; border-radius:8px; padding:10px; font-size:0.82rem; color:var(--text-muted); margin-bottom:16px">
+              📌 <strong style="color:var(--text)">₹100 Payment</strong> (Dummy / Demo)<br>
+              ₹10 platform fee · ₹90 refundable after ride
+            </div>
+            <div class="flex gap-1">
+              <button class="btn btn-outline" onclick="goBookingStep(3)">← Back</button>
+              <button class="btn btn-success" style="flex:1" id="pay-confirm-btn" onclick="confirmBooking()">
+                ✅ Confirm & Book
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Success State -->
+        <div class="booking-card booking-step" id="bstep-success">
+          <div style="text-align:center; padding:32px 0">
+            <div style="font-size:4rem; margin-bottom:16px">🎉</div>
+            <h3 style="color:var(--success); font-family:'Baloo 2',cursive; font-size:1.5rem">Booking Confirmed!</h3>
+            <p class="text-muted mt-2">Your ride request has been sent to the driver.</p>
+            <div id="booking-id-display" style="font-size:0.9rem; color:var(--text-muted); margin:12px 0;"></div>
+            <button class="btn btn-primary mt-3" onclick="resetBooking()">📦 Book Another Truck</button>
+            <button class="btn btn-outline mt-2" onclick="showSection('history')">View My Rides →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========= RIDE HISTORY ========= -->
+      <section id="sec-history" class="section-panel" style="display:none">
+        <h2 class="section-header">📋 My Rides</h2>
+        <div class="stats-row" id="customer-stats">
+          <div class="stat-card"><div class="stat-num" id="cstat-total">—</div><div class="stat-label">Total Rides</div></div>
+          <div class="stat-card"><div class="stat-num" id="cstat-done">—</div><div class="stat-label">Completed</div></div>
+          <div class="stat-card"><div class="stat-num" id="cstat-spent">—</div><div class="stat-label">Total Spent</div></div>
+        </div>
+        <div id="rides-list"><div class="spinner"></div></div>
+      </section>
+
+      <!-- ========= PROFILE ========= -->
+      <section id="sec-profile" class="section-panel" style="display:none">
+        <h2 class="section-header">👤 My Profile</h2>
+        <div id="customer-profile-content"><div class="spinner"></div></div>
+      </section>
+
+      <!-- ========= RATINGS ========= -->
+      <section id="sec-ratings" class="section-panel" style="display:none">
+        <h2 class="section-header">⭐ Ratings & Feedback</h2>
+        <div id="customer-ratings-content"><div class="spinner"></div></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Rate Driver Modal -->
+  <div id="rate-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:380px; width:90%; margin:20px">
+      <div class="card-title">⭐ Rate Your Driver</div>
+      <div id="rate-ride-info" class="text-muted mb-2" style="font-size:0.88rem"></div>
+      <div class="rating-input mb-2">
+        ${Array.from({length:10}, (_, i) => `<button class="rating-btn" onclick="selectRating(${i+1})">${i+1}</button>`).join('')}
+      </div>
+      <div class="form-group">
+        <label>Feedback (optional)</label>
+        <textarea id="rate-feedback" rows="2" placeholder="Tell us about your experience..."></textarea>
+      </div>
+      <div class="flex gap-1">
+        <button class="btn btn-outline" onclick="closeRateModal()">Cancel</button>
+        <button class="btn btn-primary" style="flex:1" id="submit-rate-btn" onclick="submitRating()">Submit Rating</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/app.js"></script>
+  <script>
+    if (!requireAuth('customer')) throw new Error('Not a customer');
+
+    const user = Auth.getUser();
+    document.getElementById('nav-user').textContent = user.name;
+    document.getElementById('sidebar-name').textContent = user.name;
+
+    let bookingData = {};
+    let selectedDriverId = null;
+    let selectedRating = 0;
+    let rateRideId = null;
+    let currentLat = null, currentLng = null;
+
+    document.getElementById('g-type').addEventListener('change', function() {
+      document.getElementById('g-type-custom-wrap').style.display =
+        this.value === 'Others' ? 'block' : 'none';
+    });
+
+    function showSection(name) {
+      document.querySelectorAll('.section-panel').forEach(el => el.style.display = 'none');
+      document.querySelectorAll('.sidebar-nav a').forEach(el => el.classList.remove('active'));
+      document.getElementById(`sec-${name}`).style.display = 'block';
+      document.getElementById(`nav-${name}`).classList.add('active');
+
+      if (name === 'history') loadRidesHistory();
+      if (name === 'profile') loadCustomerProfile();
+      if (name === 'ratings') loadCustomerRatings();
+    }
+
+    function goBookingStep(step) {
+      document.querySelectorAll('.booking-step').forEach(el => el.classList.remove('active'));
+      document.getElementById(`bstep-${step}`).classList.add('active');
+      // Update step indicator
+      [1,2,3,4].forEach(i => {
+        const n = document.getElementById(`bstep${i}-num`);
+        if (n) {
+          n.classList.toggle('active', i === step);
+          n.classList.toggle('done', i < step);
+          if (i < step) n.textContent = '✓'; else n.textContent = i;
+        }
+        const l = document.getElementById(`bline${i}`);
+        if (l) l.classList.toggle('done', i < step);
+      });
+    }
+
+    async function fetchMyLocation() {
+      const statusEl = document.getElementById('location-status');
+      statusEl.textContent = '📍 Fetching location...';
+      try {
+        const loc = await getCurrentLocation();
+        currentLat = loc.lat;
+        currentLng = loc.lng;
+        statusEl.textContent = `✅ Location: ${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}`;
+        document.getElementById('pickup-addr').placeholder = `${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)} (Your Location)`;
+      } catch(err) {
+        statusEl.textContent = '⚠️ Could not get location. Please enter address manually.';
+      }
+    }
+
+    async function searchDrivers() {
+      const vehicleType = document.getElementById('v-type').value;
+      const distanceKm = document.getElementById('distance-km').value;
+      const dropoffAddr = document.getElementById('dropoff-addr').value.trim();
+
+      if (!vehicleType) { showAlert('alert-main', 'Please select a vehicle type.'); return; }
+      if (!dropoffAddr) { showAlert('alert-main', 'Please enter a dropoff address.'); return; }
+      if (!distanceKm || parseFloat(distanceKm) <= 0) { showAlert('alert-main', 'Please enter estimated distance.'); return; }
+
+      if (!currentLat || !currentLng) {
+        // Use dummy location for demo
+        currentLat = 30.9010; currentLng = 75.8573; // Ludhiana
+      }
+
+      bookingData = {
+        goods_height: document.getElementById('g-height').value,
+        goods_width: document.getElementById('g-width').value,
+        goods_length: document.getElementById('g-length').value,
+        goods_type: document.getElementById('g-type').value,
+        goods_type_custom: document.getElementById('g-type-custom').value,
+        vehicle_type: vehicleType,
+        pickup_lat: currentLat,
+        pickup_lng: currentLng,
+        pickup_address: document.getElementById('pickup-addr').value || 'Current Location',
+        dropoff_address: dropoffAddr,
+        distance_km: parseFloat(distanceKm)
+      };
+
+      goBookingStep(3);
+      const container = document.getElementById('drivers-list');
+      container.innerHTML = '<div class="search-loading"><div class="spinner"></div><p class="text-muted mt-2">Searching for nearby drivers...</p></div>';
+
+      try {
+        const result = await apiRequest('POST', '/customer/search-drivers', {
+          pickup_lat: currentLat,
+          pickup_lng: currentLng,
+          vehicle_type: vehicleType
+        });
+
+        if (result.drivers.length === 0) {
+          container.innerHTML = `
+            <div class="no-data">
+              😔 No available drivers found within ${result.radius_km} km.<br>
+              <span style="font-size:0.85rem">Try a different vehicle type or check back later.</span>
+            </div>`;
+          return;
+        }
+
+        container.innerHTML = result.drivers.map(d => `
+          <div class="driver-card" id="dcard-${d.driver_id}" onclick="selectDriver(${d.driver_id}, ${d.cost_per_km})">
+            <img src="${d.primary_image || '/assets/truck-placeholder.svg'}" alt="${d.name}" onerror="this.src='/assets/truck-placeholder.svg'" />
+            <div class="driver-card-info">
+              <h4>${d.name}</h4>
+              <div class="meta">${d.vehicle_type} · ${d.truck_model || 'Standard'}</div>
+              <div class="meta">${getRatingStars(d.rating)}</div>
+              <div style="margin-top:6px">
+                <span style="color:var(--primary); font-weight:700; font-family:'Baloo 2',cursive">₹${d.cost_per_km}/km</span>
+                &nbsp;&nbsp;
+                <span style="font-size:0.82rem; color:var(--text-muted)">📍 ${d.distance_km} km away</span>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      } catch(err) {
+        container.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      }
+    }
+
+    function selectDriver(driverId, costPerKm) {
+      selectedDriverId = driverId;
+      document.querySelectorAll('.driver-card').forEach(el => el.classList.remove('selected'));
+      document.getElementById(`dcard-${driverId}`)?.classList.add('selected');
+
+      const dist = bookingData.distance_km;
+      const baseFare = 50;
+      const surge = 1.2; // shown for demo
+      const total = Math.round((baseFare + costPerKm * dist) * surge);
+
+      bookingData.cost_per_km = costPerKm;
+      bookingData.total_fare = total;
+      bookingData.driver_id = driverId;
+
+      document.getElementById('confirm-book-btn').classList.remove('hidden');
+    }
+
+    function goBookingStep4WithFare() {
+      if (!selectedDriverId) { showAlert('alert-main', 'Please select a driver first.', 'warning'); return; }
+      const dist = bookingData.distance_km;
+      const costKm = bookingData.cost_per_km;
+      const base = 50;
+      const surge = 1.2;
+      const total = Math.round((base + costKm * dist) * surge);
+
+      document.getElementById('fare-summary').innerHTML = `
+        <div class="fare-breakdown">
+          <div class="fare-row"><span>Base Fare</span><span>₹${base}</span></div>
+          <div class="fare-row"><span>Cost per KM (₹${costKm} × ${dist}km)</span><span>₹${Math.round(costKm * dist)}</span></div>
+          <div class="fare-row"><span>Surge Multiplier</span><span>${surge}x</span></div>
+          <div class="fare-row"><span>Platform Fee</span><span>₹10</span></div>
+          <div class="fare-row total"><span>Total Fare</span><span style="color:var(--primary)">₹${total}</span></div>
+        </div>
+        <div class="text-muted text-center" style="font-size:0.82rem">
+          📌 Pay ₹100 booking fee now. ₹90 will be refunded after ride completion.
+        </div>
+      `;
+      goBookingStep(4);
+    }
+
+    // Override next button at step 3
+    document.getElementById('confirm-book-btn').addEventListener('click', function(e) {
+      e.stopPropagation();
+      goBookingStep4WithFare();
+    });
+    document.getElementById('confirm-book-btn').onclick = goBookingStep4WithFare;
+
+    async function confirmBooking() {
+      if (!selectedDriverId) { showAlert('alert-main', 'No driver selected.'); return; }
+      setLoading('pay-confirm-btn', true);
+      try {
+        const result = await apiRequest('POST', '/customer/book', {
+          driver_id: selectedDriverId,
+          ...bookingData,
+          vehicle_type_requested: bookingData.vehicle_type,
+          dropoff_lat: currentLat + 0.1,
+          dropoff_lng: currentLng + 0.1
+        });
+
+        goBookingStep('success');
+        document.getElementById('booking-id-display').textContent = `Booking ID: #${result.ride_id}`;
+      } catch(err) {
+        showAlert('alert-main', err.message);
+      } finally {
+        setLoading('pay-confirm-btn', false, '✅ Confirm & Book');
+      }
+    }
+
+    function resetBooking() {
+      selectedDriverId = null;
+      bookingData = {};
+      document.querySelectorAll('.booking-step').forEach(el => el.classList.remove('active'));
+      document.getElementById('bstep-1').classList.add('active');
+      goBookingStep(1);
+    }
+
+    async function loadRidesHistory() {
+      const container = document.getElementById('rides-list');
+      container.innerHTML = '<div class="spinner"></div>';
+      try {
+        const rides = await apiRequest('GET', '/customer/rides');
+        const done = rides.filter(r => r.status === 'completed');
+        const spent = done.reduce((s, r) => s + parseFloat(r.total_fare || 0), 0);
+        document.getElementById('cstat-total').textContent = rides.length;
+        document.getElementById('cstat-done').textContent = done.length;
+        document.getElementById('cstat-spent').textContent = '₹' + Math.round(spent);
+
+        if (rides.length === 0) {
+          container.innerHTML = '<div class="no-data">No rides yet. Book your first truck! 🚛</div>';
+          return;
+        }
+        container.innerHTML = rides.map(r => `
+          <div class="ride-item">
+            <div class="flex-between">
+              <div>
+                <div style="font-weight:700; font-family:'Baloo 2',cursive">${r.goods_type || 'Goods'} — ${r.vehicle_type}</div>
+                <div class="text-muted" style="font-size:0.85rem; margin-top:2px">
+                  🚛 Driver: ${r.driver_name} &nbsp;|&nbsp; ${getRatingStars(r.driver_rating)}
+                </div>
+                <div class="text-muted" style="font-size:0.82rem; margin-top:2px">
+                  📅 ${formatDate(r.requested_at)} &nbsp;|&nbsp; 📏 ${r.distance_km || '—'} km
+                </div>
+              </div>
+              <div style="text-align:right">
+                ${getStatusBadge(r.status)}
+                <div style="font-family:'Baloo 2',cursive; font-size:1.1rem; font-weight:800; color:var(--primary); margin-top:6px">
+                  ${r.total_fare ? formatCurrency(r.total_fare) : '—'}
+                </div>
+                ${r.status === 'completed' ? `<button class="btn btn-warning btn-sm mt-1" onclick="openRateModal(${r.id}, '${r.driver_name}')">⭐ Rate</button>` : ''}
+              </div>
+            </div>
+          </div>
+        `).join('');
+      } catch(err) {
+        container.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      }
+    }
+
+    async function loadCustomerProfile() {
+      const container = document.getElementById('customer-profile-content');
+      container.innerHTML = '<div class="spinner"></div>';
+      try {
+        const p = await apiRequest('GET', '/customer/profile');
+        document.getElementById('sidebar-rating').textContent = '⭐ ' + parseFloat(p.rating || 10).toFixed(1) + '/10';
+        container.innerHTML = `
+          <div class="card">
+            <div class="card-title">Personal Info</div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" id="edit-name" value="${p.name || ''}" />
+              </div>
+              <div class="form-group">
+                <label>Email</label>
+                <input type="text" value="${p.email || ''}" disabled style="background:#f5f5f5" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Phone</label>
+                <input type="text" value="${p.phone || ''}" disabled style="background:#f5f5f5" />
+              </div>
+              <div class="form-group">
+                <label>Rating</label>
+                <input type="text" value="${parseFloat(p.rating || 10).toFixed(1)}/10" disabled style="background:#f5f5f5" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Address</label>
+              <textarea id="edit-address" rows="2" placeholder="Your home/office address">${p.address || ''}</textarea>
+            </div>
+            <button class="btn btn-primary" id="save-profile-btn" onclick="saveCustomerProfile()">💾 Save Changes</button>
+            <div id="profile-save-alert"></div>
+          </div>
+        `;
+      } catch(err) {
+        container.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      }
+    }
+
+    async function saveCustomerProfile() {
+      setLoading('save-profile-btn', true);
+      try {
+        await apiRequest('PUT', '/customer/profile', {
+          name: document.getElementById('edit-name').value,
+          address: document.getElementById('edit-address').value
+        });
+        showAlert('profile-save-alert', '✅ Profile updated!', 'success');
+      } catch(err) {
+        showAlert('profile-save-alert', err.message);
+      } finally {
+        setLoading('save-profile-btn', false, '💾 Save Changes');
+      }
+    }
+
+    async function loadCustomerRatings() {
+      const container = document.getElementById('customer-ratings-content');
+      try {
+        const p = await apiRequest('GET', '/customer/profile');
+        const rating = parseFloat(p.rating || 10);
+        const bars = Math.round((rating / 10) * 10);
+        container.innerHTML = `
+          <div class="card text-center">
+            <div style="font-size:4rem; font-family:'Baloo 2',cursive; font-weight:800; color:var(--primary)">${rating.toFixed(1)}</div>
+            <div style="font-size:1.1rem; color:var(--text-muted); margin-bottom:16px">out of 10</div>
+            <div style="display:flex; gap:4px; justify-content:center; margin-bottom:16px">
+              ${Array.from({length:10}, (_, i) => `<div style="width:24px;height:8px;border-radius:4px;background:${i < bars ? 'var(--primary)' : 'var(--border)'}"></div>`).join('')}
+            </div>
+            <div class="text-muted">Based on ${p.total_ratings || 0} ratings from drivers</div>
+          </div>
+          <div class="card mt-3">
+            <div class="card-title">How to get a better rating?</div>
+            <div style="font-size:0.88rem; line-height:1.8; color:var(--text-muted)">
+              ✅ Be at pickup location on time<br>
+              ✅ Keep goods properly packed<br>
+              ✅ Be respectful to drivers<br>
+              ✅ Don't cancel after booking<br>
+              ✅ Rate drivers fairly
+            </div>
+          </div>
+        `;
+      } catch(err) {
+        container.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      }
+    }
+
+    function openRateModal(rideId, driverName) {
+      rateRideId = rideId;
+      selectedRating = 0;
+      document.getElementById('rate-ride-info').textContent = `Rate your experience with ${driverName}`;
+      document.querySelectorAll('.rating-btn').forEach(b => b.classList.remove('selected'));
+      document.getElementById('rate-feedback').value = '';
+      document.getElementById('rate-modal').style.display = 'flex';
+    }
+
+    function closeRateModal() {
+      document.getElementById('rate-modal').style.display = 'none';
+    }
+
+    function selectRating(r) {
+      selectedRating = r;
+      document.querySelectorAll('.rating-btn').forEach((b, i) => {
+        b.classList.toggle('selected', i < r);
+      });
+    }
+
+    async function submitRating() {
+      if (!selectedRating) { showAlert('alert-main', 'Please select a rating.', 'warning'); return; }
+      setLoading('submit-rate-btn', true);
+      try {
+        await apiRequest('POST', `/customer/rides/${rateRideId}/rate`, {
+          rating: selectedRating,
+          feedback: document.getElementById('rate-feedback').value
+        });
+        closeRateModal();
+        showAlert('alert-main', '⭐ Rating submitted! Thank you.', 'success');
+        loadRidesHistory();
+      } catch(err) {
+        showAlert('alert-main', err.message);
+      } finally {
+        setLoading('submit-rate-btn', false, 'Submit Rating');
+      }
+    }
+
+    function logout() {
+      Auth.clear();
+      window.location.href = 'landing.html';
+    }
+
+    // Load customer rating on init
+    async function initCustomer() {
+      try {
+        const p = await apiRequest('GET', '/customer/profile');
+        document.getElementById('sidebar-rating').textContent = '⭐ ' + parseFloat(p.rating || 10).toFixed(1) + '/10';
+      } catch(e) {}
+    }
+
+    initCustomer();
+  </script>
+</body>
+</html>
